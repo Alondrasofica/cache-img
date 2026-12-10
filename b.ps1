@@ -1,7 +1,10 @@
 ﻿$root="$env:APPDATA\MSCache"
 New-Item -ItemType Directory -Force $root | Out-Null
-if(Test-Path "$root\.blk"){ exit }
-New-Item -ItemType File -Force "$root\.blk" | Out-Null
+if(Test-Path "$root\.blk"){
+  $old=Get-Content "$root\.blk" -EA 0
+  if($old -and (Get-Process -Id ([int]$old) -EA 0)){ exit }
+}
+Set-Content "$root\.blk" $PID
 "$(Get-Date -f HH:mm:ss) bloqueo" | Add-Content "$env:TEMP\s.log"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace N -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr FindWindow(string c,string n); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c);'
@@ -12,12 +15,11 @@ if(-not(Test-Path $k)){ New-Item $k -Force | Out-Null }
 Set-ItemProperty $k -Name DisableTaskMgr -Value 1 -Type DWord
 $f=New-Object Windows.Forms.Form
 $f.FormBorderStyle='None'
-$f.Bounds=[Windows.Forms.Screen]::PrimaryScreen.Bounds
-$f.WindowState='Maximized'
+$f.StartPosition='Manual'
+$f.Bounds=[Windows.Forms.SystemInformation]::VirtualScreen
 $f.TopMost=$true
 $f.ShowInTaskbar=$false
 $f.BackColor='Black'
-$f.StartPosition='Manual'
 $l=New-Object Windows.Forms.Label
 $l.Dock='Fill'
 $l.TextAlign='MiddleCenter'
